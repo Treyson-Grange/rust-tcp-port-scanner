@@ -2,6 +2,8 @@
 
 An asynchronous TCP port scanner written in Rust using [Tokio](https://tokio.rs/). Concurrently probes ports across a configurable range, resolves hostnames before scanning, and reports results in a structured format.
 
+Developed to learn Rust.
+
 ## Features
 
 - Concurrent scanning via Tokio async tasks
@@ -103,3 +105,9 @@ src/
   utils.rs     — Output formatting and result reporting
   main.rs      — Entry point; parses args and invokes scanner
 ```
+
+### TOO
+
+- [ ] Allow output to file via CLI arg.
+- [ ] Better readability by mapping well known ports to their service.
+- [ ] Multiple hosts / CIDR range. Accept a list of hosts, or subnet, and scan them all.

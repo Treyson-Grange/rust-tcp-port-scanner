@@ -8,7 +8,7 @@ pub fn log_scan_start(host: &str, start: u16, end: u16) {
     println!("{}", "=".repeat(44));
 }
 
-pub fn log_check_port(results: Vec<crate::scanner::PortResult>, details: bool) {
+pub fn log_check_port(results: Vec<crate::scanner::PortResult>, details: bool, elapsed: std::time::Duration) {
     let total = results.len();
     let open_count = results.iter().filter(|r| r.open).count();
 
@@ -30,19 +30,20 @@ pub fn log_check_port(results: Vec<crate::scanner::PortResult>, details: bool) {
         }
     }
 
-    log_scan_end(open_count, total);
+    log_scan_end(open_count, total, elapsed);
 }
 
 pub fn log_open_port(port: u16) {
     println!("[*] Port {} open", port);
 }
 
-pub fn log_scan_end(open: usize, total: usize) {
+pub fn log_scan_end(open: usize, total: usize, elapsed: std::time::Duration) {
     println!("\n{}", "=".repeat(44));
     println!("  SCAN COMPLETE");
     println!("  Scanned : {} ports", total);
     println!("  Open    : {}", open);
     println!("  Closed  : {}", total - open);
+    println!("  Time    : {:.2}s", elapsed.as_secs_f64());
     println!("{}", "=".repeat(44));
 }
 

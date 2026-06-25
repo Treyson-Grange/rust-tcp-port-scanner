@@ -7,8 +7,14 @@
 
 use crate::utils;
 use std::net::IpAddr;
+use std::sync::Arc;
 use tokio::net::{lookup_host, TcpStream};
+use tokio::sync::Semaphore;
 use tokio::time::{timeout, Duration};
+
+// Max number of concurrent TCP connection attempts.
+// Prevents exhausting OS file descriptors on large scans.
+const MAX_CONCURRENT: usize = 500;
 
 pub async fn scan_ports(host: &str, start_port: u16, end_port: u16, details: bool) {
     utils::log_scan_start(host, start_port, end_port);
@@ -31,16 +37,24 @@ pub async fn scan_ports(host: &str, start_port: u16, end_port: u16, details: boo
 
     utils::log_resolved_host(host, resolved_ip);
 
+    let semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT));
+    let scan_start = std::time::Instant::now();
     let mut tasks = vec![];
 
     for port in start_port..=end_port {
-        // IpAddr is Copy, so no clone needed
+        // Acquire a permit before spawning — blocks here if MAX_CONCURRENT tasks are active.
+        let permit = semaphore.clone().acquire_owned().await.unwrap();
+
         let task = tokio::spawn(async move {
-            is_open(resolved_ip, port).await
+            let result = is_open(resolved_ip, port).await;
+            // Permit is dropped here, releasing the slot for the next task.
+            drop(permit);
+            result
         });
 
         tasks.push(task);
     }
+
     let mut results = vec![];
 
     for task in tasks { 
@@ -48,7 +62,9 @@ pub async fn scan_ports(host: &str, start_port: u16, end_port: u16, details: boo
             results.push(result);
         }
     }
-    utils::log_check_port(results, details);
+
+    let elapsed = scan_start.elapsed();
+    utils::log_check_port(results, details, elapsed);
 }
 
 async fn is_open(ip: IpAddr, port: u16) -> PortResult {
